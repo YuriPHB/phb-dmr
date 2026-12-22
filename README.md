@@ -93,3 +93,8 @@ Créditos: Yuri Gomes Junior — YuriPHB LAB. Projeto independente, não afiliad
 - Em Ajustes > BM nativo (L809/API22) ative somente após confirmar o perfil, conecte ao BM, teste DOWN/UP com tela ligada, depois apagada. O acionamento com tela apagada foi relatado como funcional após ativar essa opção. Desativá-la evita o acionamento BM nativo em segundo plano, mas não constitui trava geral do PTT convencional. A integração não modifica o firmware, launcher, permissões privilegiadas ou apps do fabricante. Se não estiver disponível, use Aprender PTT e modo convencional. Android moderno usa PTT convencional com tela visível e permissão de microfone.
 - Se o eco não retornar: abra Rádio > Conta BM > Ver diagnóstico BM. Verifique pacotes TX, terminador, RX e mensagem de retorno em até 15 s. Contagem TX prova envio UDP local, não aceitação pelo master; retorno RX prova pacotes recebidos, não áudio audível. O modo privado aceita retorno endereçado ao próprio terminal (inclusive origem própria somente na janela de eco após uma TX privada real).
 - Não teste as duas edições simultaneamente com o mesmo ID DMR. Nenhuma versão estável foi substituída no Git. Use somente sua estação/cadastro autorizado e uma sessão por ID.
+
+
+## Contato
+
+Yuri Gomes Junior (PU8PYJ) — WhatsApp: [+55 86 99935-9708](https://wa.me/5586999359708)

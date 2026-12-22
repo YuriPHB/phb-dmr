@@ -13,5 +13,7 @@
    rede **PHB-DMR** (o Pi sai do Wi-Fi da casa enquanto isso).
 8. Ponte analógica: monte conforme PONTE-ANALOGICA.md, ligue no painel,
    ajuste VOX/níveis com potência mínima e teste curto.
-9. Problemas: `phb-diagnostico`, `journalctl -u phb-dmr-pi -f`,
+9. Gravador: no painel, ligue/desligue e ouça/baixe/apague as conversas
+   RX/TX gravadas no Pi (uso responsável, só conversas autorizadas).
+10. Problemas: `phb-diagnostico`, `journalctl -u phb-dmr-pi -f`,
    `ferramentas/atualizar.sh`, `ferramentas/backup-config.sh`.

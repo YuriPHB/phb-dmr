@@ -1,4 +1,4 @@
-# PHB DMR Raspberry Pi 1.2 — LAB
+# PHB DMR Raspberry Pi 1.3 — LAB
 
 Estação fixa PHB DMR para **Raspberry Pi** (placa grande e **Pi Zero / Zero 2 W**), Raspberry Pi OS. Mesmo motor LAN do rádio e do celular: os aparelhos se encontram sozinhos e falam entre si na rede local, **sem internet**.
 
@@ -8,10 +8,11 @@ Estação fixa PHB DMR para **Raspberry Pi** (placa grande e **Pi Zero / Zero 2 
 
 - **PTT LAN compatível** com PHB DMR rádio v1.0 e celular: descoberta HELLO/ACK (UDP 43791), voz PCM 8 kHz direto para todos os pares (UDP 43790)
 - **Rede local sem ID DMR:** modo `local` com apelido da estação — para LAN/hotspot de quem não tem cadastro DMR (sem BrandMeister nesse modo)
-- **Painel web local** (`http://IP-DO-PI:8080`, no primeiro acesso você cria seu cadastro com o código de instalação): pares, TX/RX, histórico, botão PTT, liga/desliga ponte analógica, estado do hotspot. Só rede local — **não exponha na internet**
+- **Painel web local** (`http://IP-DO-PI:8080`, no primeiro acesso você cria seu cadastro com o código de instalação): pares LAN (com tempo desde o último sinal), TX/RX com duração, histórico, botão PTT, ponte analógica, gravador, estado do hotspot e tempo ligado. Só rede local — **não exponha na internet**
+- **Gravador de conversas no painel:** grava cada transmissão **RX e TX** em WAV 8 kHz no Pi (`/var/lib/phb-dmr-pi/gravacoes`, nome com data/hora/tipo/origem, máximo 100, antigas saem sozinhas); pelo painel liga/desliga, **ouve, baixa e apaga** (uma ou todas). Uso responsável: só conversas suas/autorizadas, respeitando lei e privacidade
 - **Hotspot Wi-Fi:** `sudo phb-hotspot on "sua-senha"` cria a rede **PHB-DMR** no Pi (NetworkManager); rádios/celular conectam nela e falam sem roteador/internet. ⚠️ Derruba o Wi-Fi cliente do Pi enquanto ligado
 - **Ponte analógica / repetidora local:** rádio analógico comum ligado ao Pi por áudio + VOX ou COR (GPIO 27) e PTT de saída (GPIO 22) — ver [PONTE-ANALOGICA.md](PONTE-ANALOGICA.md), com ligação, isolação e avisos de lei
-- **Visual no terminal (TUI):** azul-marinho/ciano, RX verde, TX vermelho, pares e histórico; ESPAÇO = PTT, B = ponte, Q = sair
+- **Visual no terminal (TUI):** azul-marinho/ciano, RX verde, TX vermelho, pares e histórico; ESPAÇO = PTT, B = ponte, G = gravador, Q = sair
 - **PTT por botão físico** GPIO 17, microfone/caixa USB via ALSA, inicia no boot (systemd), timeout de TX
 
 ## BrandMeister

@@ -11,6 +11,13 @@ protocolo LAN do rádio/celular — por isso todos se encontram e falam juntos.
 - **Painel web:** HTTP local com cadastro criado no primeiro acesso
   (código de instalação do `instalar.sh`); senha só como hash PBKDF2 em
   `/var/lib/phb-dmr-pi/users.json` (600). Nunca exponha na internet.
+- **Gravador:** cada RX (LAN/ponte) e TX vira WAV 8 kHz mono em
+  `/var/lib/phb-dmr-pi/gravacoes` (data_hora_RX/TX_origem, máx. 100,
+  trechos <0,5 s descartados, RX sem pacote por 2,5 s fecha o arquivo).
+  Painel: ligar/desligar, listar, ouvir (`<audio>`), baixar e apagar —
+  tudo atrás do cadastro do painel, nome de arquivo saneado (sem sair da pasta).
+- **Painel (melhorias):** pares com segundos desde o último sinal, duração
+  TX/RX, estado do gravador/arquivos e tempo ligado, atualização a cada 1,5 s.
 - **Hotspot:** `phb-hotspot.sh` via NetworkManager cria o AP `PHB-DMR`
   (manual, derruba o Wi-Fi cliente do Pi).
 - **Ponte analógica:** VOX por RMS+hang ou COR GPIO 27 (analógico→LAN);

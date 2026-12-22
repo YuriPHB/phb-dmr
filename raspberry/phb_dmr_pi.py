@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-# PHB DMR Raspberry Pi 1.2 LAB
-# LAN compativel com radio/celular + painel web + ponte analogica VOX/COR + TUI
+# PHB DMR Raspberry Pi 1.3 LAB
+# LAN compativel com radio/celular + painel web + gravador + ponte analogica VOX/COR + TUI
 # Descoberta: YPD1 + porta audio, UDP 43791 broadcast
 # Audio: YPL1 + tipo + seq, PCM 8kHz 16bit LE, UDP 43790
 # Somente biblioteca padrao do Python 3. Sem segredos neste arquivo.
-import base64, configparser, hashlib, hmac, html, json, math, os, shutil
+import base64, configparser, hashlib, hmac, html, json, math, os, re, shutil, wave
 import socket, struct, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs, unquote
 
 MAGIC_D = b'YPD1'; MAGIC = b'YPL1'; DISC = 43791; AUDIO = 43790
 HELLO, ACK, AUD, END = 1, 2, 3, 4
-VERSION = '1.2-pi LAB'
+VERSION = '1.3-pi LAB'
 
 cfg = configparser.ConfigParser()
 cfg.read(['/etc/phb-dmr-pi.conf',
@@ -19,7 +19,9 @@ cfg.read(['/etc/phb-dmr-pi.conf',
 def cget(sec, key, fallback=''):
     return cfg.get(sec, key, fallback=fallback)
 def cbool(sec, key, fallback=False):
-    return cfg.getboolean(sec, key, fallback=fallback)
+    v = cfg.get(sec, key, fallback=None)
+    if v is None: return fallback
+    return v.strip().lower() in ('sim', 's', 'yes', 'true', '1', 'on', 'ligado')
 def cint(sec, key, fallback=0):
     return cfg.getint(sec, key, fallback=fallback)
 def cfloat(sec, key, fallback=0.0):
@@ -41,11 +43,14 @@ COR_GPIO = cint('ponte_analogica', 'gpio_cor', 27)
 PTT_OUT_GPIO = cint('ponte_analogica', 'gpio_ptt_saida', 22)
 TX_TIMEOUT = cint('estacao', 'tx_timeout_s', 60)
 TUI_ON = cbool('estacao', 'tui', True)
+REC_ON_BOOT = cbool('gravador', 'ativar', True)
+REC_DIR = cget('gravador', 'pasta', '/var/lib/phb-dmr-pi/gravacoes')
+REC_MAX = max(1, cint('gravador', 'maximo', 100))
 
-peers = {}; lock = threading.Lock(); seq = 0
+peers = {}; lock = threading.RLock(); seq = 0
 state = {'tx': False, 'tx_source': '', 'tx_since': 0, 'speaker': None,
          'rx_since': 0, 'bridge': BRIDGE_ON_BOOT, 'started': time.time(),
-         'events': [], 'hotspot': None, 'hotspot_at': 0}
+         'events': [], 'hotspot': None, 'hotspot_at': 0, 'rec_on': REC_ON_BOOT}
 GPIO = None
 
 def log(msg):
@@ -53,6 +58,83 @@ def log(msg):
     with lock:
         state['events'] = (state['events'] + [line])[-50:]
     print(line, flush=True)
+
+# --- Gravador de conversas RX/TX (WAV 8 kHz mono, controlado pelo painel) ---
+# Uso responsavel: grave so conversas suas/autorizadas, respeitando lei e privacidade.
+rec_lock = threading.Lock()
+rec_cur = {'kind': None, 'label': '', 'path': None, 'wav': None, 'bytes': 0, 'last': 0}
+
+def _rec_name(kind, label):
+    safe = re.sub(r'[^A-Za-z0-9_-]+', '-', label).strip('-') or 'sem-id'
+    return time.strftime('%Y%m%d-%H%M%S') + f'_{kind}_{safe}.wav'
+
+def rec_list():
+    try:
+        names = [n for n in os.listdir(REC_DIR) if n.endswith('.wav')]
+    except OSError:
+        return []
+    out = []
+    for n in sorted(names, reverse=True):
+        try:
+            st = os.stat(os.path.join(REC_DIR, n))
+            out.append({'nome': n, 'tamanho': st.st_size,
+                        'data': time.strftime('%d/%m/%Y %H:%M:%S', time.localtime(st.st_mtime)),
+                        'duracao_s': round(max(0, st.st_size - 44) / 16000.0, 1)})
+        except OSError:
+            pass
+    return out
+
+def _rec_prune():
+    files = rec_list()
+    for f in files[REC_MAX:]:
+        try: os.remove(os.path.join(REC_DIR, f['nome']))
+        except OSError: pass
+
+def rec_start(kind, label):
+    with lock: on = state['rec_on']
+    if not on: return
+    with rec_lock:
+        if rec_cur['wav'] is not None: return
+        try:
+            os.makedirs(REC_DIR, exist_ok=True)
+            path = os.path.join(REC_DIR, _rec_name(kind, label))
+            w = wave.open(path, 'wb')
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
+        except (OSError, wave.Error) as e:
+            log(f'Gravador: nao consegui abrir arquivo ({e})'); return
+        rec_cur.update(kind=kind, label=label, path=path, wav=w, bytes=0, last=time.time())
+
+def rec_write(kind, chunk):
+    with rec_lock:
+        if rec_cur['wav'] is None or rec_cur['kind'] != kind: return
+        try:
+            rec_cur['wav'].writeframes(chunk[:len(chunk) // 2 * 2])
+            rec_cur['bytes'] += len(chunk); rec_cur['last'] = time.time()
+        except (OSError, wave.Error):
+            pass
+
+def rec_stop(kind=None):
+    with rec_lock:
+        if rec_cur['wav'] is None or (kind and rec_cur['kind'] != kind): return
+        path, nbytes, k = rec_cur['path'], rec_cur['bytes'], rec_cur['kind']
+        try: rec_cur['wav'].close()
+        except Exception: pass
+        rec_cur.update(kind=None, label='', path=None, wav=None, bytes=0, last=0)
+    if nbytes < 8000:  # menos de ~0,5 s: descarta clique/ruido
+        try: os.remove(path)
+        except OSError: pass
+        return
+    log(f'Gravacao {k} salva: {os.path.basename(path)} ({nbytes // 16000}s)')
+    _rec_prune()
+
+def rec_watchdog():
+    while True:
+        time.sleep(1)
+        with rec_lock:
+            kind, last = rec_cur['kind'], rec_cur['last']
+        if kind == 'RX' and time.time() - last > 2.5:
+            with lock: state['speaker'] = None
+            set_ptt_out(False); rec_stop('RX')
 
 def local_ip():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -76,6 +158,7 @@ def rms(chunk):
     return math.sqrt(sum(v * v for v in vals) / n)
 
 def send_audio(chunk):
+    rec_write('TX', chunk)
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     with lock: targets = list(peers)
     pkt = frame(AUD, chunk)
@@ -98,14 +181,18 @@ def set_ptt_out(on):
         except Exception: pass
 
 def set_tx(on, source='manual'):
+    started = stopped = False
     with lock:
         if on and not state['tx'] and state['speaker'] is None:
-            state.update(tx=True, tx_source=source, tx_since=time.time())
-            log(f"TX {CALL} ({source}) pares={len(peers)}")
+            state.update(tx=True, tx_source=source, tx_since=time.time()); started = True
         elif not on and state['tx'] and state['tx_source'] == source:
-            state.update(tx=False, tx_source='')
-            log('RX escutando')
-            threading.Thread(target=send_end, daemon=True).start()
+            state.update(tx=False, tx_source=''); stopped = True
+    if started:
+        with lock: n = len(peers)
+        log(f'TX {CALL} ({source}) pares={n}'); rec_start('TX', CALL)
+    elif stopped:
+        log('RX escutando'); rec_stop('TX')
+        threading.Thread(target=send_end, daemon=True).start()
 
 def discovery():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -154,16 +241,18 @@ def audio_rx():
             continue
         if t == END:
             with lock: state['speaker'] = None
-            set_ptt_out(False); continue
+            set_ptt_out(False); rec_stop('RX'); continue
         if t == AUD:
             with lock:
                 if state['tx'] or (state['speaker'] not in (None, a[0])): continue
                 if state['speaker'] is None:
                     state['speaker'] = a[0]; state['rx_since'] = time.time()
+                    rec_start('RX', a[0])
                     log(f'RX de {a[0]}' + (' -> radio analogico (PTT saida)' if state['bridge'] else ''))
                     bridge = state['bridge']
                 else:
                     bridge = state['bridge']
+            rec_write('RX', d[7:])
             if bridge: set_ptt_out(True)  # LAN -> radio analogico
             if play and play.stdin:
                 try: play.stdin.write(d[7:]); play.stdin.flush()
@@ -232,11 +321,18 @@ def hotspot_status():
 def status():
     hs = hotspot_status()  # fora do lock: hotspot_status tambem usa lock
     with lock:
+        now = time.time()
         return {'versao': VERSION, 'estacao': CALL, 'modo': MODO, 'ip': local_ip(),
-                'pares': sorted(peers), 'tx': state['tx'], 'tx_fonte': state['tx_source'],
-                'rx_de': state['speaker'], 'ponte_analogica': state['bridge'],
+                'pares': sorted(peers),
+                'pares_detalhe': [{'ip': ip, 'visto_ha_s': round(now - peers[ip], 1)} for ip in sorted(peers)],
+                'tx': state['tx'], 'tx_fonte': state['tx_source'],
+                'tx_ha_s': int(now - state['tx_since']) if state['tx'] else 0,
+                'rx_de': state['speaker'],
+                'rx_ha_s': int(now - state['rx_since']) if state['speaker'] else 0,
+                'ponte_analogica': state['bridge'], 'gravador': state['rec_on'],
+                'gravando': rec_cur['kind'], 'gravacoes': len(rec_list()),
                 'hotspot': hs, 'eventos': state['events'][-15:],
-                'uptime_s': int(time.time() - state['started'])}
+                'uptime_s': int(now - state['started'])}
 
 # --- Cadastro do painel (primeiro acesso) ---
 # Senha guardada so como hash PBKDF2 com salt; nunca em texto puro, nunca no repo.
@@ -292,15 +388,27 @@ button{background:#0891b2;color:#fff;border:0;border-radius:12px;padding:16px 22
 </style></head><body><h1>PHB DMR Raspberry Pi</h1>
 <div class=card id=s>Carregando...</div>
 <div class=card><button id=ptt onclick="post('/api/ptt')">PTT (alternar)</button>
-<button onclick="post('/api/ponte')">Ponte analogica on/off</button></div>
+<button onclick="post('/api/ponte')">Ponte analogica on/off</button>
+<button id=rec onclick="post('/api/gravador')">Gravador on/off</button></div>
+<div class=card><b>Gravacoes das conversas</b>
+<p style="color:#7dd3fc">Grava RX/TX em WAV no Pi. Uso responsavel: so conversas suas/autorizadas, respeitando lei e privacidade.</p>
+<div id=g>Carregando...</div>
+<button onclick="if(confirm('Apagar TODAS as gravacoes?'))post('/api/gravacoes/apagar-todas')">Apagar todas</button></div>
 <div class=card><b>Historico</b><pre id=e></pre></div>
 <script>
-async function post(u){await fetch(u,{method:'POST'});tick()}
+async function post(u,b){await fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b||''});tick();recs()}
+function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function recs(){let d=await(await fetch('/api/gravacoes')).json();
+document.getElementById('g').innerHTML=d.length?d.map(f=>'<div style="margin:10px 0"><b>'+esc(f.nome)+'</b><br>'+f.data+' - '+f.duracao_s+'s - '+Math.round(f.tamanho/1024)+' KB<br><audio controls preload=none src="/gravacoes/'+encodeURIComponent(f.nome)+'"></audio> <a style="color:#22d3ee" href="/gravacoes/'+encodeURIComponent(f.nome)+'?baixar=1">Baixar</a> <button onclick="if(confirm(\'Apagar esta gravacao?\'))post(\'/api/gravacoes/apagar\',\'nome=\'+encodeURIComponent(\''+f.nome+'\'))">Apagar</button></div>').join(''):'Nenhuma gravacao ainda.'}
+recs();setInterval(recs,10000)
 async function tick(){let d=await(await fetch('/api/status')).json();
-document.getElementById('s').innerHTML='<b>'+d.estacao+'</b> ('+d.modo+')<br>IP '+d.ip+
-'<br>Pares LAN: '+(d.pares.join(', ')||'nenhum')+'<br>Estado: '+(d.tx?'TX '+d.tx_fonte:(d.rx_de?'RX de '+d.rx_de:'escutando'))+
+document.getElementById('s').innerHTML='<b>'+esc(d.estacao)+'</b> ('+d.modo+') - '+esc(d.versao)+'<br>IP '+d.ip+' - ligado ha '+Math.floor(d.uptime_s/60)+' min'+
+'<br>Pares LAN: '+(d.pares_detalhe.length?d.pares_detalhe.map(x=>x.ip+' ('+x.visto_ha_s+'s)').join(', '):'nenhum')+
+'<br>Estado: '+(d.tx?'TX '+d.tx_fonte+' ha '+d.tx_ha_s+'s':(d.rx_de?'RX de '+d.rx_de+' ha '+d.rx_ha_s+'s':'escutando'))+
 '<br>Ponte analogica: '+(d.ponte_analogica?'LIGADA':'desligada')+
+'<br>Gravador: '+(d.gravador?'LIGADO':'desligado')+(d.gravando?' - gravando '+d.gravando:'')+' - '+d.gravacoes+' arquivo(s)'+
 '<br>Hotspot PHB-DMR: '+(d.hotspot===null?'desconhecido':d.hotspot?'LIGADO':'desligado');
+document.getElementById('rec').className=d.gravador?'rx':'';
 document.getElementById('ptt').className=d.tx?'tx':'rx';
 document.getElementById('e').textContent=d.eventos.join('\\n')}
 tick();setInterval(tick,1500)</script></body></html>"""
@@ -333,13 +441,24 @@ class Panel(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == '/': self.send(200, PANEL_HTML, 'text/html; charset=utf-8')
         elif path == '/api/status': self.send(200, json.dumps(status(), ensure_ascii=False))
+        elif path == '/api/gravacoes': self.send(200, json.dumps(rec_list(), ensure_ascii=False))
+        elif path.startswith('/gravacoes/'):
+            name = os.path.basename(unquote(path[len('/gravacoes/'):]))
+            full = os.path.join(REC_DIR, name)
+            if not name.endswith('.wav') or not os.path.isfile(full):
+                return self.send(404, '{"erro":"gravacao nao encontrada"}')
+            with open(full, 'rb') as f: data = f.read()
+            self.send_response(200); self.send_header('Content-Type', 'audio/wav')
+            self.send_header('Content-Length', str(len(data)))
+            if 'baixar=1' in self.path:
+                self.send_header('Content-Disposition', f'attachment; filename="{name}"')
+            self.end_headers(); self.wfile.write(data)
         else: self.send(404, '{"erro":"nao encontrado"}')
     def do_POST(self):
         path0 = urlparse(self.path).path
         if path0 == '/setup':
             if load_users() or PANEL_PASS:
                 return self.send(403, 'Cadastro ja criado.', 'text/plain; charset=utf-8')
-            from urllib.parse import parse_qs
             body = self.rfile.read(int(self.headers.get('Content-Length', 0))).decode()
             form = {k: v[0] for k, v in parse_qs(body).items()}
             code = setup_code()
@@ -367,6 +486,23 @@ class Panel(BaseHTTPRequestHandler):
                 state['bridge'] = not state['bridge']; on = state['bridge']
             if not on: set_ptt_out(False); set_tx(False, 'vox'); set_tx(False, 'cor')
             log('Ponte analogica ' + ('LIGADA' if on else 'desligada') + ' pelo painel')
+        elif path == '/api/gravador':
+            with lock:
+                state['rec_on'] = not state['rec_on']; on = state['rec_on']
+            if not on: rec_stop()
+            log('Gravador ' + ('LIGADO' if on else 'desligado') + ' pelo painel')
+        elif path in ('/api/gravacoes/apagar', '/api/gravacoes/apagar-todas'):
+            if path.endswith('apagar-todas'):
+                names = [f['nome'] for f in rec_list()]
+            else:
+                body = self.rfile.read(int(self.headers.get('Content-Length', 0))).decode()
+                names = [os.path.basename(parse_qs(body).get('nome', [''])[0])]
+            apagadas = 0
+            for name in names:
+                if name.endswith('.wav'):
+                    try: os.remove(os.path.join(REC_DIR, name)); apagadas += 1
+                    except OSError: pass
+            log(f'Gravacoes apagadas pelo painel: {apagadas}')
         else:
             return self.send(404, '{"erro":"nao encontrado"}')
         self.send(200, json.dumps(status(), ensure_ascii=False))
@@ -402,13 +538,16 @@ def tui():
             else:
                 win.addstr(4, 2, '  ESCUTANDO  ', curses.color_pair(1) | curses.A_BOLD)
             win.addstr(6, 2, 'Pares LAN: ' + (', '.join(st['pares']) or 'nenhum ainda'))
+            win.addstr(8, 2, 'Gravador: ' + ('LIGADO' if st['gravador'] else 'desligado') +
+                       (f" gravando {st['gravando']}" if st['gravando'] else '') +
+                       f"  arquivos: {st['gravacoes']}")
             win.addstr(7, 2, 'Ponte analogica: ' + ('LIGADA' if st['ponte_analogica'] else 'desligada') +
                        '   Hotspot: ' + ('ligado' if st['hotspot'] else 'desligado/desconhecido'))
             win.addstr(9, 2, 'Historico:', curses.color_pair(4))
             for i, ev in enumerate(st['eventos'][-8:]):
                 try: win.addstr(10 + i, 4, ev[:90])
                 except curses.error: pass
-            win.addstr(19, 2, '[ESPACO] PTT   [B] ponte analogica   [Q] sair', curses.color_pair(1))
+            win.addstr(19, 2, '[ESPACO] PTT   [B] ponte   [G] gravador   [Q] sair', curses.color_pair(1))
             win.refresh()
             k = win.getch()
             if k in (ord('q'), ord('Q')): break
@@ -417,13 +556,16 @@ def tui():
                 set_tx(not on, 'manual')
             if k in (ord('b'), ord('B')):
                 with lock: state['bridge'] = not state['bridge']
+            if k in (ord('g'), ord('G')):
+                with lock: state['rec_on'] = not state['rec_on']; on = state['rec_on']
+                if not on: rec_stop()
     curses.wrapper(run)
 
 if __name__ == '__main__':
     log(f'PHB DMR Pi {VERSION} {CALL} modo={MODO} LAN {local_ip()}')
     if MODO == 'local':
         log('Modo rede local sem ID DMR: so LAN/hotspot, sem BrandMeister')
-    for fn in (discovery, audio_rx, mic_loop, gpio_loop, panel_loop):
+    for fn in (discovery, audio_rx, mic_loop, gpio_loop, panel_loop, rec_watchdog):
         threading.Thread(target=fn, daemon=True).start()
     try:
         if TUI_ON and sys.stdout.isatty():

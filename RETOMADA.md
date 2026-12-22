@@ -176,3 +176,10 @@ Testar primeiro API, sessão ODTP e TG no rádio real autorizado, RX/TX e recone
 - Testes locais: py_compile/bash -n OK; painel 401 sem senha, status e toggle ponte OK com senha; RMS VOX OK. Bug de deadlock status/hotspot corrigido pelo teste. Sem hardware Pi: hotspot/GPIO/áudio analógico NÃO homologados.
 - Rollback: voltar aos arquivos raspberry/ do commit anterior. Próximo passo: Yuri testar no Pi (painel, hotspot com rádios, ponte com rádio analógico em potência mínima).
 - Pastas completas (pedido do operador): `celular/` e `raspberry/` com LOGICA.md, PASSO-A-PASSO.md e `ferramentas/` de implantação. Painel Pi: cadastro criado no primeiro acesso com código de instalação (hash PBKDF2, arquivo 600, código apagado após cadastro); teste local do fluxo completo OK (código errado 403, senha curta 400, cadastro 200, segundo cadastro 403, login OK, sem senha em texto puro).
+
+## PHB DMR Raspberry 1.3 — gravador no painel (22/12/2026)
+- Operador pediu gravador RX/TX controlável pelo painel e melhorias do painel.
+- Implementado em `raspberry/phb_dmr_pi.py` (1.3-pi LAB): WAV 8 kHz por transmissão em `/var/lib/phb-dmr-pi/gravacoes` (máx. 100, <0,5 s descartado, watchdog RX 2,5 s), painel liga/desliga/lista/ouve/baixa/apaga (auth do cadastro, anti path-traversal), status com pares/tempo, duração TX/RX, gravador e uptime; TUI mostra gravador (G alterna). Conf `[gravador]`.
+- Bug pré-existente corrigido: `cbool` não aceitava `sim/nao` do conf (crash ao ler o modelo); lock virou RLock (log dentro de lock).
+- Testes locais: py_compile OK; gravação RX/TX simulada gera WAV válido, trecho curto descartado; painel 401 sem auth, listar/ouvir WAV, toggle gravador, apagar uma/todas, traversal 404. Sem hardware Pi: gravação real LAN/ponte NÃO homologada.
+- Rollback: voltar arquivos raspberry/ do commit anterior. Próximo passo: Yuri atualizar no Pi e testar gravar/ouvir pelo painel.

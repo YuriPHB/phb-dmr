@@ -1,4 +1,4 @@
-# PHB DMR Celular 1.2
+# PHB DMR Celular 1.2-celular (3ª versão)
 
 Versão do PHB DMR para **celular Android comum** (tela grande, PTT na tela), criada por **Yuri Gomes Junior (PU8PYJ)**, Parnaíba-PI. Mesmo motor da versão rádio, corpo mobile.
 

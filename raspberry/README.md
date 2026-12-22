@@ -1,4 +1,4 @@
-# PHB DMR Raspberry Pi 1.3 — LAB
+# PHB DMR Raspberry Pi v1.2 — LAB (2ª versão)
 
 Estação fixa PHB DMR para **Raspberry Pi** (placa grande e **Pi Zero / Zero 2 W**), Raspberry Pi OS. Mesmo motor LAN do rádio e do celular: os aparelhos se encontram sozinhos e falam entre si na rede local, **sem internet**.
 

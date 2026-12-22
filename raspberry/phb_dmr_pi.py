@@ -31,7 +31,9 @@ CALL = cget('estacao', 'indicativo', '').strip() or cget('estacao', 'apelido', '
 GPIO_PTT = cint('ptt', 'gpio', 17)
 PANEL_PORT = cint('painel', 'porta', 8080)
 PANEL_PASS = cget('painel', 'senha', '').strip()
-PANEL_ON = cbool('painel', 'ativar', True) and bool(PANEL_PASS)
+PANEL_ON = cbool('painel', 'ativar', True)
+USERS_FILE = cget('painel', 'arquivo_usuarios', '/var/lib/phb-dmr-pi/users.json')
+SETUP_CODE_FILE = cget('painel', 'arquivo_codigo_instalacao', '/var/lib/phb-dmr-pi/setup-code.txt')
 BRIDGE_ON_BOOT = cbool('ponte_analogica', 'ativar', False)
 VOX_THRESHOLD = cfloat('ponte_analogica', 'vox_limiar_rms', 900)
 VOX_HANG = cfloat('ponte_analogica', 'vox_tempo_ms', 700) / 1000.0
@@ -236,6 +238,50 @@ def status():
                 'hotspot': hs, 'eventos': state['events'][-15:],
                 'uptime_s': int(time.time() - state['started'])}
 
+# --- Cadastro do painel (primeiro acesso) ---
+# Senha guardada so como hash PBKDF2 com salt; nunca em texto puro, nunca no repo.
+def load_users():
+    try:
+        with open(USERS_FILE) as f: return json.load(f)
+    except Exception:
+        return {}
+def save_user(user, password):
+    salt = os.urandom(16)
+    dk = hashlib.pbkdf2_hmac('sha256', password.encode(), salt, 200_000)
+    users = load_users()
+    users[user] = {'salt': salt.hex(), 'hash': dk.hex(), 'iter': 200_000}
+    os.makedirs(os.path.dirname(USERS_FILE) or '.', exist_ok=True)
+    tmp = USERS_FILE + '.tmp'
+    with open(tmp, 'w') as f: json.dump(users, f)
+    os.chmod(tmp, 0o600); os.replace(tmp, USERS_FILE)
+def check_user(user, password):
+    rec = load_users().get(user)
+    if not rec: return False
+    dk = hashlib.pbkdf2_hmac('sha256', password.encode(), bytes.fromhex(rec['salt']), rec['iter'])
+    return hmac.compare_digest(dk.hex(), rec['hash'])
+def setup_code():
+    try:
+        with open(SETUP_CODE_FILE) as f: return f.read().strip()
+    except Exception:
+        return ''
+SETUP_HTML = """<!doctype html><html lang=pt-BR><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>PHB DMR Pi - primeiro acesso</title>
+<style>body{background:#071426;color:#e8f6ff;font-family:system-ui;padding:20px}
+.card{background:#0d2138;border:1px solid #164e63;border-radius:16px;padding:16px;max-width:480px}
+input{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:14px;border-radius:10px;border:1px solid #164e63;background:#071426;color:#fff}
+button{background:#0891b2;color:#fff;border:0;border-radius:12px;padding:16px 22px;font-size:18px}</style></head>
+<body><h1 style="color:#22d3ee">PHB DMR Pi - primeiro acesso</h1><div class=card>
+<p>Crie seu <b>cadastro de controle do painel</b>: usuario e senha que voce vai usar sempre.</p>
+<form method=post action=/setup>
+<input name=codigo placeholder="Codigo de instalacao (mostrado no instalar.sh)" autocomplete=off>
+<input name=usuario placeholder="Usuario (ex.: yuri)" autocomplete=username required>
+<input name=senha type=password placeholder="Senha (8+ caracteres)" autocomplete=new-password required>
+<input name=senha2 type=password placeholder="Repita a senha" autocomplete=new-password required>
+<button>Criar cadastro e entrar</button></form>
+<p>Faca isso logo apos instalar, na sua rede local. Depois o cadastro fecha.</p>
+</div></body></html>"""
+
+
 PANEL_HTML = """<!doctype html><html lang=pt-BR><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1">
 <title>PHB DMR Pi</title><style>
@@ -268,7 +314,9 @@ class Panel(BaseHTTPRequestHandler):
             user, _, pw = base64.b64decode(h[6:]).decode().partition(':')
         except Exception:
             return False
-        return hmac.compare_digest(user, 'phbdmr') and hmac.compare_digest(pw, PANEL_PASS)
+        if check_user(user, pw): return True
+        # compatibilidade: senha antiga do conf (usuario phbdmr), se definida
+        return bool(PANEL_PASS) and hmac.compare_digest(user, 'phbdmr') and hmac.compare_digest(pw, PANEL_PASS)
     def deny(self):
         self.send_response(401)
         self.send_header('WWW-Authenticate', 'Basic realm="PHB DMR Pi"')
@@ -279,12 +327,36 @@ class Panel(BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(b))); self.end_headers()
         self.wfile.write(b)
     def do_GET(self):
+        if not load_users() and not PANEL_PASS:
+            return self.send(200, SETUP_HTML, 'text/html; charset=utf-8')
         if not self.auth_ok(): return self.deny()
         path = urlparse(self.path).path
         if path == '/': self.send(200, PANEL_HTML, 'text/html; charset=utf-8')
         elif path == '/api/status': self.send(200, json.dumps(status(), ensure_ascii=False))
         else: self.send(404, '{"erro":"nao encontrado"}')
     def do_POST(self):
+        path0 = urlparse(self.path).path
+        if path0 == '/setup':
+            if load_users() or PANEL_PASS:
+                return self.send(403, 'Cadastro ja criado.', 'text/plain; charset=utf-8')
+            from urllib.parse import parse_qs
+            body = self.rfile.read(int(self.headers.get('Content-Length', 0))).decode()
+            form = {k: v[0] for k, v in parse_qs(body).items()}
+            code = setup_code()
+            if code and not hmac.compare_digest(form.get('codigo', ''), code):
+                return self.send(403, 'Codigo de instalacao errado. Veja a saida do instalar.sh.', 'text/plain; charset=utf-8')
+            user = form.get('usuario', '').strip()
+            pw, pw2 = form.get('senha', ''), form.get('senha2', '')
+            if not user or len(pw) < 8 or pw != pw2:
+                return self.send(400, 'Usuario obrigatorio e senha 8+ caracteres, repetida igual. Volte e tente de novo.', 'text/plain; charset=utf-8')
+            try:
+                save_user(user, pw)
+            except OSError as e:
+                return self.send(500, f'Nao consegui salvar o cadastro: {e}', 'text/plain; charset=utf-8')
+            try: os.remove(SETUP_CODE_FILE)
+            except OSError: pass
+            log(f'Cadastro do painel criado para usuario {user}')
+            return self.send(200, 'Cadastro criado! Recarregue a pagina e entre com seu usuario e senha.', 'text/plain; charset=utf-8')
         if not self.auth_ok(): return self.deny()
         path = urlparse(self.path).path
         if path == '/api/ptt':
@@ -301,12 +373,12 @@ class Panel(BaseHTTPRequestHandler):
 
 def panel_loop():
     if not PANEL_ON:
-        log('Painel web desligado (defina [painel] senha no conf para ligar)')
+        log('Painel web desligado no conf')
         return
     if PANEL_PASS in ('phbdmr', '1234', 'senha'):
         log('AVISO: senha do painel fraca/padrao - troque em /etc/phb-dmr-pi.conf')
     srv = ThreadingHTTPServer(('0.0.0.0', PANEL_PORT), Panel)
-    log(f'Painel web: http://{local_ip()}:{PANEL_PORT} (usuario phbdmr, so rede local)')
+    log(f'Painel web: http://{local_ip()}:{PANEL_PORT} (primeiro acesso cria cadastro; so rede local)')
     srv.serve_forever()
 
 def tui():

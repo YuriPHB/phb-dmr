@@ -37,3 +37,9 @@ O motor é compartilhado com a versão rádio em [`../app`](../app); o comportam
 Yuri Gomes Junior (PU8PYJ) — WhatsApp: [+55 86 99935-9708](https://wa.me/5586999359708)
 
 Licença GPL-3.0-only.
+
+## Nesta pasta
+
+- [LOGICA.md](LOGICA.md) — como o motor funciona
+- [PASSO-A-PASSO.md](PASSO-A-PASSO.md) — instalar, configurar e usar
+- `ferramentas/` — instalar via USB (adb) e verificar assinatura do APK

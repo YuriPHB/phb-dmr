@@ -8,7 +8,7 @@ Estação fixa PHB DMR para **Raspberry Pi** (placa grande e **Pi Zero / Zero 2 
 
 - **PTT LAN compatível** com PHB DMR rádio v1.0 e celular: descoberta HELLO/ACK (UDP 43791), voz PCM 8 kHz direto para todos os pares (UDP 43790)
 - **Rede local sem ID DMR:** modo `local` com apelido da estação — para LAN/hotspot de quem não tem cadastro DMR (sem BrandMeister nesse modo)
-- **Painel web local** (`http://IP-DO-PI:8080`, usuário `phbdmr` + senha gerada na instalação): pares, TX/RX, histórico, botão PTT, liga/desliga ponte analógica, estado do hotspot. Só rede local — **não exponha na internet**
+- **Painel web local** (`http://IP-DO-PI:8080`, no primeiro acesso você cria seu cadastro com o código de instalação): pares, TX/RX, histórico, botão PTT, liga/desliga ponte analógica, estado do hotspot. Só rede local — **não exponha na internet**
 - **Hotspot Wi-Fi:** `sudo phb-hotspot on "sua-senha"` cria a rede **PHB-DMR** no Pi (NetworkManager); rádios/celular conectam nela e falam sem roteador/internet. ⚠️ Derruba o Wi-Fi cliente do Pi enquanto ligado
 - **Ponte analógica / repetidora local:** rádio analógico comum ligado ao Pi por áudio + VOX ou COR (GPIO 27) e PTT de saída (GPIO 22) — ver [PONTE-ANALOGICA.md](PONTE-ANALOGICA.md), com ligação, isolação e avisos de lei
 - **Visual no terminal (TUI):** azul-marinho/ciano, RX verde, TX vermelho, pares e histórico; ESPAÇO = PTT, B = ponte, Q = sair
@@ -23,7 +23,7 @@ Caminho **LAN primeiro**. Cliente BrandMeister (ODTP + vocoder AMBE+2) no Pi é 
 ```bash
 git clone https://github.com/YuriPHB/phb-dmr.git
 cd phb-dmr/raspberry
-./instalar.sh            # gera e mostra a senha do painel; nao apaga conf existente
+./instalar.sh            # mostra o codigo de instalacao; nao apaga conf/cadastro
 sudo nano /etc/phb-dmr-pi.conf
 sudo systemctl restart phb-dmr-pi
 ```
@@ -33,7 +33,7 @@ Terminal visual: pare o serviço (`sudo systemctl stop phb-dmr-pi`) e rode `phb-
 
 ## Segurança
 
-- Painel exige senha (troque a gerada se quiser; senha vazia no conf desliga o painel)
+- Painel exige o cadastro criado no primeiro acesso (senha só como hash); faça o cadastro logo após instalar
 - LAN/hotspot sem criptografia do áudio nesta edição: rede de confiança, senha forte no hotspot
 - Ponte analógica: só com licença/autorização para a faixa, identificação da estação e hardware isolado — detalhes no PONTE-ANALOGICA.md
 
@@ -43,3 +43,10 @@ Terminal visual: pare o serviço (`sudo systemctl stop phb-dmr-pi`) e rode `phb-
 - Pi Zero original roda o LAN leve; BrandMeister futuro pede Zero 2 W ou maior
 
 Contato: Yuri Gomes Junior (PU8PYJ) — WhatsApp +55 86 99935-9708
+
+## Nesta pasta
+
+- [LOGICA.md](LOGICA.md) — motor, painel, hotspot e ponte
+- [PASSO-A-PASSO.md](PASSO-A-PASSO.md) — do clone ao primeiro QSO
+- [PONTE-ANALOGICA.md](PONTE-ANALOGICA.md) — rádio analógico/repetidora local
+- `ferramentas/` — diagnóstico, atualizar e backup da configuração

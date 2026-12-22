@@ -1,0 +1,4 @@
+@echo off
+title YuriPHB DMR - Configurar perfil sem root
+powershell -NoProfile -Command "$c=Read-Host 'Indicativo'; $i=Read-Host 'ID DMR de sete digitos'; if($c -notmatch '^[A-Za-z0-9]{3,8}$' -or $i -notmatch '^[1-9][0-9]{6}$'){Write-Host 'Dados invalidos';exit 1}; $h=Read-Host 'Master (Enter para Brasil 7242)'; if(!$h){$h='7242.master.brandmeister.network'};if($h -notmatch '^[A-Za-z0-9]+([.-][A-Za-z0-9]+)*[.]brandmeister[.]network$'){Write-Host 'Master invalido';exit 1};$t=Read-Host 'TG (Enter para 724)';if(!$t){$t='724'};if($t -notmatch '^[0-9]{1,8}$' -or [int]$t -lt 1 -or [int]$t -gt 16777215){Write-Host 'TG invalido';exit 1};adb shell am start -W -n br.com.yuriphb.dmr/.MainActivity -a br.com.yuriphb.dmr.IMPORT_PROFILE --es callsign $c --ei id $i --es host $h --ei port 54006 --ei tg $t; Write-Host 'Confira e confirme o perfil no radio. Digite a senha apenas no editor local.'"
+pause

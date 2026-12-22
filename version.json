@@ -1,0 +1,11 @@
+{
+  "app": "PHB DMR",
+  "versionName": "1.0",
+  "versionCode": 21,
+  "releaseDate": "2026-12-21",
+  "repository": "https://github.com/YuriPHB/phb-dmr",
+  "releases": "https://github.com/YuriPHB/phb-dmr/releases",
+  "apkAsset": "PHB-DMR.apk",
+  "minSdk": 22,
+  "creator": "Yuri Gomes Junior (PU8PYJ)"
+}

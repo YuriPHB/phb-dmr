@@ -21,7 +21,7 @@ No app: **Ajustes > Atualizações GitHub**. O app consulta as releases deste re
 
 ## Estado real
 - **API HTTPS:** a lista pública BrandMeister carregou no Hiroyasu físico (registro fotográfico: HTTPS OK ISRG, 1852 TGs). TLS 1.2/1.3 e CA válida; tentativa alternativa ISRG X1/X2 apenas em Android antigo, sem ignorar certificados.
-- **LAN PCM:** houve comunicação entre dois rádios na bancada anterior. Modo automático Wi-Fi/AP preservado; terceiro rádio ainda precisa de teste físico.
+- **LAN PCM:** houve comunicação entre dois rádios na bancada anterior. Modo automático Wi-Fi/AP preservado; em 21/12/2026 o operador testou três rádios se comunicando perfeitamente na LAN, com reconhecimento automático.
 - **Sessão BM UDP:** experimental, sem garantia de aceitação pelo master. Usa Open DMR Terminal (ODTP/REWIND01), com confirmação somente após desafio, resposta SHA-256 e keepalive posterior; inscrição TG separada. A beta registra cada etapa, rejeição, timeout e perda de sessão, sem registrar senha ou prova criptográfica.
 - **Voz BM:** implementada experimentalmente com codec de software AMBE+2, RX pelo alto-falante e TX por PTT explícito após autenticação e inscrição. Pacotes de 27 bytes (60 ms) em ODTP. Em 21/12/2026, o operador relatou retorno audível normal da própria voz no eco privado 724997 no Hiroyasu (TX/RX via master); 9990 não retornou nesse teste. O PTT lateral com tela apagada funcionou após ativar BM nativo. Comunicação com outra estação e demais cenários seguem pendentes; não existe RF DMR confirmado no equipamento PoC.
 

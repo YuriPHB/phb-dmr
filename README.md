@@ -55,6 +55,10 @@ Em **Rádio > Conta BrandMeister**, informe:
 
 Para falar entre rádios sem internet: conecte todos no mesmo Wi-Fi e ative **Rádio > LAN rádio a rádio** em cada aparelho.
 
+## Área técnica
+
+Quer entender a lógica e o motor do aplicativo — como os rádios se encontram no LAN, como a voz viaja, BrandMeister e o PTT que acorda a tela? Veja [Como funciona](docs/COMO-FUNCIONA.md).
+
 ## Contato
 
 Yuri Gomes Junior (PU8PYJ) — WhatsApp: [+55 86 99935-9708](https://wa.me/5586999359708)

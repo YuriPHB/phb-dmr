@@ -169,3 +169,9 @@ Testar primeiro API, sessão ODTP e TG no rádio real autorizado, RX/TX e recone
 - Operador testou 1.2-celular: LAN e DMR/BrandMeister funcionando; autorizou publicar assinado.
 - Criada subpasta `celular/` (README como usar + AndroidManifest.xml celular); motor compartilhado em `app/`, gated por pacote `.celular`. README principal atualizado com as duas versões. `.gitignore` reforçado (*.idsig, senha, keystore/jks) — chave/senha nunca no GitHub.
 - Release com APK rádio v1.0 assinado + APK celular 1.2 assinado para escolher.
+
+## PHB DMR Raspberry 1.2 — 22/12/2026
+- Operador pediu: funções compatíveis, servidor com painel, hotspot no Pi, ponte/repetidora analógica, rede analógica local sem ID, visual no terminal.
+- Implementado em `raspberry/`: painel web local com senha (Basic auth, usuario phbdmr, senha gerada no instalar.sh, nunca no repo), modo local sem ID (apelido), `phb-hotspot.sh` via nmcli (manual, derruba Wi-Fi cliente), ponte analógica VOX (RMS+hang)/COR GPIO27 + PTT saída GPIO22 com arbitragem/timeout, TUI curses, PONTE-ANALOGICA.md (ligação/isolação/lei). Protocolo LAN inalterado (compatível rádio/celular).
+- Testes locais: py_compile/bash -n OK; painel 401 sem senha, status e toggle ponte OK com senha; RMS VOX OK. Bug de deadlock status/hotspot corrigido pelo teste. Sem hardware Pi: hotspot/GPIO/áudio analógico NÃO homologados.
+- Rollback: voltar aos arquivos raspberry/ do commit anterior. Próximo passo: Yuri testar no Pi (painel, hotspot com rádios, ponte com rádio analógico em potência mínima).

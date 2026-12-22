@@ -1,4 +1,4 @@
-<manifest package="br.com.yuriphb.dmr.celular" android:versionCode="103" android:versionName="1.2-celular" xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest package="br.com.yuriphb.dmr.celular" android:versionCode="104" android:versionName="1.3-celular" xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-sdk android:minSdkVersion="22" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>

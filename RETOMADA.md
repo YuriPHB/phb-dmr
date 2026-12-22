@@ -183,3 +183,9 @@ Testar primeiro API, sessão ODTP e TG no rádio real autorizado, RX/TX e recone
 - Bug pré-existente corrigido: `cbool` não aceitava `sim/nao` do conf (crash ao ler o modelo); lock virou RLock (log dentro de lock).
 - Testes locais: py_compile OK; gravação RX/TX simulada gera WAV válido, trecho curto descartado; painel 401 sem auth, listar/ouvir WAV, toggle gravador, apagar uma/todas, traversal 404. Sem hardware Pi: gravação real LAN/ponte NÃO homologada.
 - Rollback: voltar arquivos raspberry/ do commit anterior. Próximo passo: Yuri atualizar no Pi e testar gravar/ouvir pelo painel.
+
+## Numeração oficial — 22/12/2026
+- Operador confirmou: **1.0 rádio, 1.2 Raspberry Pi, 1.3 celular** (ordem das versões, sem versões soltas).
+- Docs/README/pastas renomeados; celular recompilado como versionCode 104 / 1.3-celular, mesmo motor testado (LAN+DMR), assinado com chave oficial PU8PYJ, verificado. SHA-256 cd4255133033ca6ffd510556a6d7173ca0bc373f5607d1cf335e838ebd3f2c5b.
+- Assets release preparados: PHB-DMR-radio-v1.0.apk + PHB-DMR-celular-v1.3.apk + INSTALAR-PHB-DMR-v1.0.bat em ~/workspace/your_files/phb-dmr-release/.
+- Rollback: release anterior v1.2-celular permanece; não apagar sem autorização.

@@ -1,0 +1,27 @@
+<manifest package="br.com.yuriphb.dmr.celular" android:versionCode="104" android:versionName="1.3-celular" xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-sdk android:minSdkVersion="22" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <application android:allowBackup="false" android:label="PHB DMR Celular" android:icon="@mipmap/ic_launcher" android:theme="@style/AppTheme" android:supportsRtl="true" android:extractNativeLibs="false">
+        <receiver android:name="br.com.yuriphb.dmr.UpdateInstallReceiver" android:exported="false"/>
+        <service android:name="br.com.yuriphb.dmr.BmService" android:exported="false" android:foregroundServiceType="specialUse|microphone" android:stopWithTask="false">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-initiated amateur radio terminal network session, keeping control and reception alive until explicitly disconnected."/>
+        </service>
+        <service android:name="br.com.yuriphb.dmr.KeepAliveService" android:exported="false" android:foregroundServiceType="specialUse" android:stopWithTask="false">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-initiated amateur radio LAN listening session, keeping reception alive with screen off until explicitly disconnected."/>
+        </service>
+        <activity android:name="br.com.yuriphb.dmr.MainActivity" android:exported="true" android:launchMode="singleTop">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity>
+    </application>
+</manifest>

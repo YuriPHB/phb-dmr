@@ -1,8 +1,8 @@
-# PHB DMR Celular 1.2-celular (3ª versão)
+# PHB DMR Celular v1.3 (3ª versão)
 
 Versão do PHB DMR para **celular Android comum** (tela grande, PTT na tela), criada por **Yuri Gomes Junior (PU8PYJ)**, Parnaíba-PI. Mesmo motor da versão rádio, corpo mobile.
 
-**Download:** na [release](https://github.com/YuriPHB/phb-dmr/releases) escolha `PHB-DMR-celular-v1.2.apk` (celular) ou `PHB-DMR-radio-v1.0.apk` (rádio PoC). Os dois são assinados com a chave oficial do criador.
+**Download:** na [release](https://github.com/YuriPHB/phb-dmr/releases) escolha `PHB-DMR-celular-v1.3.apk` (celular) ou `PHB-DMR-radio-v1.0.apk` (rádio PoC). Os dois são assinados com a chave oficial do criador.
 
 > **Projeto LAB / experimental, livre e grátis**, de radioamador para radioamador. Use por sua conta e risco, somente com seu indicativo e ID DMR autorizados, respeitando as leis e regras do radioamadorismo. O criador não se responsabiliza pelo uso indevido. Não use para comunicação crítica ou de emergência. Sem afiliação com a BrandMeister.
 
@@ -17,7 +17,7 @@ Versão do PHB DMR para **celular Android comum** (tela grande, PTT na tela), cr
 
 ## Como instalar
 
-1. Baixe `PHB-DMR-celular-v1.2.apk` na release
+1. Baixe `PHB-DMR-celular-v1.3.apk` na release
 2. Abra o arquivo e permita instalar desta fonte, se o Android pedir
 3. Aceite **microfone** e **notificações** na primeira abertura
 4. Em **Ajustes > Bateria / segundo plano**, deixe o app **sem restrições** (no Xiaomi/HyperOS isso evita o sistema fechar o app com a tela desligada)

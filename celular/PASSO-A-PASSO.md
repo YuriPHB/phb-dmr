@@ -1,6 +1,6 @@
 # Passo a passo — PHB DMR Celular
 
-1. Baixe `PHB-DMR-celular-v1.2.apk` na release do GitHub.
+1. Baixe `PHB-DMR-celular-v1.3.apk` na release do GitHub.
 2. Abra o arquivo; se pedir, permita "instalar desta fonte".
 3. Abra o app e aceite **microfone** e **notificações**.
 4. **Ajustes > Bateria / segundo plano:** deixe **sem restrições**

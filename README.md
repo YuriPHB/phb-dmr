@@ -1,10 +1,11 @@
 # PHB DMR
 
-Aplicativo DMR em **duas versões** — **rádio** PoC Android e **celular** Android comum —, criado por **Yuri Gomes Junior (PU8PYJ)**, de Parnaíba-PI, para ajudar radioamadores a usar o rádio com mais facilidade.
+Aplicativo DMR em **três versões** — **rádio** PoC Android e **celular** Android comum —, criado por **Yuri Gomes Junior (PU8PYJ)**, de Parnaíba-PI, para ajudar radioamadores a usar o rádio com mais facilidade.
 
 **Download — escolha a sua versão:** https://github.com/YuriPHB/phb-dmr/releases
 
 - 📻 **Rádio v1.0** (`PHB-DMR-radio-v1.0.apk`) — rádios PoC Android, tela 160×128, PTT físico. Quem tem a versão antiga (chave de teste) desinstala antes: a assinatura oficial mudou.
+- 🍓 **Raspberry Pi 1.1 LAB** — estação fixa (placa grande e Pi Zero), PTT LAN com rádios/celular, botão GPIO, inicia no boot. Detalhes em [raspberry/README.md](raspberry/README.md).
 - 📱 **Celular 1.2** (`PHB-DMR-celular-v1.2.apk`) — celular Android, tela grande, PTT na tela, gravador de conversas e escuta com tela desligada. Detalhes em [celular/README.md](celular/README.md).
 
 > **Projeto LAB / experimental.** Use por sua conta e risco, somente com seu indicativo e ID DMR autorizados e respeitando as leis e regras do radioamadorismo. O criador não se responsabiliza pelo uso indevido. Não use para comunicação crítica ou de emergência. Projeto independente, sem afiliação com a BrandMeister.

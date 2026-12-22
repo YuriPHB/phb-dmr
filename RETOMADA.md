@@ -127,3 +127,45 @@ Testar primeiro API, sessão ODTP e TG no rádio real autorizado, RX/TX e recone
 - Contador de segundos da chamada recolocado e visível: medidor encurtado para 6 barrinhas, formato `MOD RX/TX ▮▮▮··· NN% Ns` sempre com segundos (inclusive 0s), também no RX LAN. versionCode 21 / 1.0, mesmo pacote/assinatura debug.
 - APK `entrega/PHB-DMR-v1.0-debug.apk` 877720 bytes, SHA-256 ab00dc35018a50438342bf292290ce078b143c5ce13232bbe2fb757bf058c5f5, assinatura v1+v2+v3, minSdk 22. Testes: navegação 62/62; core 50 PASS até socket UDP bloqueado pelo ambiente.
 - Publicação autorizada pelo operador no repositório YuriPHB/phb-dmr (criado por ele) com release v1.0; Drive só com a v1.0 final. Homologação física do contador no Hiroyasu pendente do operador.
+
+## 21/12/2026 (noite) — chave própria + versão celular
+- Criada chave de assinatura oficial do Yuri (CN=Yuri Gomes Junior (PU8PYJ), alias yuriphb, RSA 4096, validade até 2054, SHA-256 EC:01:9B:25:...:F9). Chave+senha entregues ao Yuri no Drive (pasta YuriPHB-DMR-beta) em arquivos separados; senha nunca no chat/GitHub.
+- App do rádio reassado: entrega/PHB-DMR-v1.0-assinado.apk (mesmo pacote/versionCode 21). Troca de assinatura: desinstalar versão debug antes de instalar.
+- Versão celular compilada e assinada: ~/workspace/your_files/PHB-DMR-celular.apk (pacote br.com.yuriphb.dmr.celular, versionCode 100, 1.0-celular), mesmo motor LAN/BM, UI responsiva tela grande, serviço em primeiro plano. Aguardando teste físico do Yuri; NÃO publicada.
+- Ferramenta Windows de assinatura manual: ~/workspace/your_files/assinador-yuriphb.zip (ASSINAR-APK.bat + apksigner/zipalign oficiais + LEIA-ME).
+- Pendente: teste celular (LAN com rádios, BM, tela desligada), depois decidir publicação/release.
+
+## Correção instalação celular — 21/12/2026 23:52
+- Yuri tentou instalar PHB-DMR-celular.apk no celular moderno: "App não instalado" após permitir fonte Drive.
+- Causa: APK targetSdk 35 com resources.arsc e lib/*.so comprimidos no ZIP (padrão antigo aceito no rádio Android 5.1, recusado no Android moderno: resources.arsc precisa estar sem compressão e alinhado; .so sem compressão e page-aligned pois extractNativeLibs padrão false).
+- Correção sem recompilar código: remontado o APK com resources.arsc + libs STORED, zipalign -p 4, reassado com a chave oficial do Yuri (v1+v2+v3 verificados, mesmo certificado EC:01:9B:...:F9). Novo tamanho 2.237.590 bytes, SHA-256 5001230c6d51ea1e6468873428e496a5bb5bcf110a995c25b3c55839705d60cb.
+- Entrega: ~/workspace/your_files/PHB-DMR-celular.apk substituído e conteúdo atualizado no Drive (pasta YuriPHB-DMR-beta, mesmo arquivo/link). Aguardando Yuri baixar de novo e testar instalação/LAN/BM/tela desligada. Não publicado.
+- Nota: mesmo defeito de empacotamento existe nos APKs do rádio (aceito no Android 5.1); corrigir empacotamento em builds futuros (aapt2/zipalign padrão) antes de qualquer release celular.
+
+## Correção crash abertura celular — 21/12/2026 23:55
+- Yuri instalou no Redmi Note 14 Pro (HyperOS) mas app fechava ao abrir.
+- Causa confirmada por inspeção do APK: manifesto celular package br.com.yuriphb.dmr.celular com activity ".MainActivity" resolvia para br.com.yuriphb.dmr.celular.MainActivity (inexistente); classes reais são br.com.yuriphb.dmr.* — ClassNotFound na abertura. Não era Android/HyperOS, permissão, FGS nem lib nativa.
+- Correção: manifesto celular com nomes completos br.com.yuriphb.dmr.MainActivity/BmService/UpdateInstallReceiver, removido filtro HOME (celular não é launcher), extractNativeLibs=false, versionCode 101. Mesmo dex/libs/recursos (IDs idênticos), zipalign -p, assinado v1+v2+v3 com chave oficial PU8PYJ, verificado. SHA-256 4842a63f7b8de1a1042f1925a4e9920129e9985710ae615420014c6210b426a4.
+- Entrega: ~/workspace/your_files/PHB-DMR-celular.apk e Drive atualizado (mesmo arquivo/link). Instala por cima (mesma assinatura, versionCode maior). Versão rádio intacta. Aguardando teste físico abertura/LAN/BM/tela desligada. Não publicado.
+
+## PHB DMR Celular 1.1 — perfil celular (21/12/2026 noite)
+- Operador testou 1.0-celular (versionCode 101) no Redmi Note 14 Pro: abriu, mas UI era perfil de rádio (BM nativo/L809, launcher, Apps).
+- Correção gated por pacote `.celular` em MainActivity (versão rádio inalterada no comportamento): abas PTT/Rede/LAN/Ajustes, PTT grande na tela, sem BM nativo/aprender PTT/launcher/Apps/teclado, conta BrandMeister guiada, LAN sem internet mantida em segundo plano/tela desligada com wake lock até Desligar LAN, permissões microfone/notificações na abertura, atalhos Permissões e Bateria/segundo plano. Manifest celular sem categoria HOME.
+- APK versionCode 102 / 1.1-celular assinado com chave oficial do operador, zipalign OK, SHA-256 3218e75ca33bc20796c5371cff4128efe0f72badfea3637ba6497f53df4f5c05, em ~/workspace/your_files/PHB-DMR-celular.apk e atualizado no Drive (mesmo arquivo). Pendente: teste do operador (instalar por cima, conta BM, LAN com rádios, tela desligada). Rollback: reinstalar versionCode 101 após desinstalar, ou reverter MainActivity.
+
+## PHB DMR Celular 1.2 — gravador + tela desligada + visual mobile (22/12/2026)
+- Operador testou 1.1-celular: LAN funcionando; relatou que ao desligar a tela parava de ouvir e pediu gravador de conversas e visual mobile (mesmo esqueleto/motor, corpo diferente).
+- Causa tela desligada: LAN vivia só na Activity (wake lock parcial), sem serviço em primeiro plano; Android/HyperOS congela/mata o processo e o Wi-Fi dorme.
+- Implementado (gated ao pacote `.celular`; versão rádio sem mudança de comportamento, gravador só inicializa no pacote celular):
+  - `KeepAliveService`: FGS specialUse com notificação fixa "LAN escutando" + ação Desligar LAN, wake lock parcial, WifiLock low-latency/high-perf e MulticastLock; estado LAN estático sobrevive à Activity; descoberta continua sem foreground; BM ganhou WifiLock/MulticastLock também.
+  - `CallRecorder`: grava cada transmissão RX/TX (LAN e BM) em WAV 8 kHz mono em `Android/data/br.com.yuriphb.dmr.celular/files/gravacoes`, nome data_hora_tipo_identificação, máx. 100 arquivos, liga/desliga em Gravações (padrão ligado), listar/ouvir/apagar/apagar todas, aviso de uso responsável.
+  - Visual mobile: fundo azul-marinho, cantos arredondados grandes, botões 54dp, PTT 168dp, barra inferior 60dp com ícones, título maior.
+  - Orientação HyperOS em Ajustes: bateria sem restrições.
+- APK versionCode 103 / 1.2-celular, assinado com chave oficial do operador (v1+v2+v3 verificados, certificado PU8PYJ), zipalign OK, resources/libs sem compressão, 277 classes no dex (MainActivity/CallRecorder/KeepAliveService conferidos), SHA-256 8ca0e5401a466b914c3cd75b723e6102dd89588663a2a6038afa407318868b8d, em ~/workspace/your_files/PHB-DMR-celular.apk e atualizado no Drive (mesmo arquivo/link). Instala por cima da 1.1.
+- Pendente: teste do operador — instalar por cima, LAN com tela desligada por minutos (aviso fixo visível), gravar RX/TX e ouvir em Gravações, BM RX/TX gravando, visual. Nada publicado no GitHub; publicação fonte+APKs só após ele aprovar o teste.
+- Rollback: reinstalar 1.1-celular (versionCode 102) após desinstalar, ou reverter os arquivos desta rodada.
+
+## Publicação celular — 22/12/2026
+- Operador testou 1.2-celular: LAN e DMR/BrandMeister funcionando; autorizou publicar assinado.
+- Criada subpasta `celular/` (README como usar + AndroidManifest.xml celular); motor compartilhado em `app/`, gated por pacote `.celular`. README principal atualizado com as duas versões. `.gitignore` reforçado (*.idsig, senha, keystore/jks) — chave/senha nunca no GitHub.
+- Release com APK rádio v1.0 assinado + APK celular 1.2 assinado para escolher.

@@ -1,12 +1,20 @@
-# PHB DMR
+# PHB DMR — multiversões
 
-Aplicativo DMR em **três versões** — **rádio** PoC Android e **celular** Android comum —, criado por **Yuri Gomes Junior (PU8PYJ)**, de Parnaíba-PI, para ajudar radioamadores a usar o rádio com mais facilidade.
+O **PHB DMR é um projeto multiversões**: o mesmo motor de comunicação em **três versões**, para cada aparelho. Criado por **Yuri Gomes Junior (PU8PYJ)**, de Parnaíba-PI, para ajudar radioamadores. Todas falam entre si na rede local (PTT LAN, sem internet) e, onde há BrandMeister, nos talkgroups DMR.
 
 **Download — escolha a sua versão:** https://github.com/YuriPHB/phb-dmr/releases
 
-- 📻 **Rádio v1.0** (`PHB-DMR-radio-v1.0.apk`) — rádios PoC Android, tela 160×128, PTT físico. Quem tem a versão antiga (chave de teste) desinstala antes: a assinatura oficial mudou.
-- 🍓 **Raspberry Pi 1.1 LAB** — estação fixa (placa grande e Pi Zero), PTT LAN com rádios/celular, botão GPIO, inicia no boot. Detalhes em [raspberry/README.md](raspberry/README.md).
-- 📱 **Celular 1.2** (`PHB-DMR-celular-v1.2.apk`) — celular Android, tela grande, PTT na tela, gravador de conversas e escuta com tela desligada. Detalhes em [celular/README.md](celular/README.md).
+| Versão | Para quem | O que tem |
+|---|---|---|
+| 📻 **Rádio v1.0** | Rádio PoC Android (UNIPRO L809/RX03, Hiroyasu), tela 160×128 | BrandMeister (TG 724 e outros), indicativo/ID de quem fala, modulação em %, PTT físico que acorda a tela, PTT LAN, histórico, chamada privada |
+| 📱 **Celular 1.2** | Celular Android comum, tela grande | Tudo do rádio adaptado ao celular: PTT grande na tela, gravador de conversas, escuta com tela desligada, perfil guiado |
+| 🍓 **Raspberry Pi 1.1 LAB** | Raspberry Pi (placa grande e Pi Zero), estação fixa | PTT LAN com rádios/celular, **painel web** com cadastro/senha, **hotspot Wi-Fi** próprio, **ponte analógica/repetidora local** para rádio comum, rede local para quem não tem ID DMR, botão PTT no GPIO, inicia no boot |
+
+Cada versão tem sua pasta com guia, lógica e passo a passo:
+
+- 📻 Rádio: este README + [Como funciona](docs/COMO-FUNCIONA.md) — APK `PHB-DMR-radio-v1.0.apk` na release. Quem tem a versão antiga (chave de teste) desinstala antes: a assinatura oficial mudou.
+- 📱 Celular: [celular/README.md](celular/README.md) — APK `PHB-DMR-celular-v1.2.apk` na release.
+- 🍓 Raspberry Pi: [raspberry/README.md](raspberry/README.md) — instalação, painel, hotspot e ponte analógica.
 
 > **Projeto LAB / experimental.** Use por sua conta e risco, somente com seu indicativo e ID DMR autorizados e respeitando as leis e regras do radioamadorismo. O criador não se responsabiliza pelo uso indevido. Não use para comunicação crítica ou de emergência. Projeto independente, sem afiliação com a BrandMeister.
 
